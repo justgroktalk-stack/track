@@ -1,18 +1,18 @@
-﻿from flask import Flask, request, redirect
+from flask import Flask, request, redirect
 import requests
 import csv
 from datetime import datetime
 import os
-import smtplib
-from email.mime.text import MIMEText
+import sendgrid
+from sendgrid.helpers.mail import Mail
 
 app = Flask(__name__)
 
 TARGET_URL = "https://www.katiedoeswhatshedoes.com"
-LOG_FILE = r"C:\Users\test\click-tracker\click_logs.csv"
+LOG_FILE = "click_logs.csv"
+SENDGRID_API_KEY = os.environ.get("SENDGRID_API_KEY")
 EMAIL_FROM = "sadguy@katiedoeswhatshedoes.com"
 EMAIL_TO = "sadguy@katiedoeswhatshedoes.com"
-EMAIL_PASS = "mdoz ziiy aeay kbzz"
 
 if not os.path.exists(LOG_FILE):
     with open(LOG_FILE, "w", newline="") as f:
@@ -21,13 +21,9 @@ if not os.path.exists(LOG_FILE):
 
 def send_email(subject, body):
     try:
-        msg = MIMEText(body)
-        msg["Subject"] = subject
-        msg["From"] = EMAIL_FROM
-        msg["To"] = EMAIL_TO
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
-            server.login(EMAIL_FROM, EMAIL_PASS)
-            server.sendmail(EMAIL_FROM, EMAIL_TO, msg.as_string())
+        sg = sendgrid.SendGridAPIClient(api_key=SENDGRID_API_KEY)
+        message = Mail(from_email=EMAIL_FROM, to_emails=EMAIL_TO, subject=subject, plain_text_content=body)
+        sg.send(message)
         print("Email sent!")
     except Exception as e:
         print(f"Email error: {e}")
@@ -76,5 +72,5 @@ Lat/Lon:  {geo.get('lat', 'N/A')}, {geo.get('lon', 'N/A')}
     return redirect(TARGET_URL, code=302)
 
 if __name__ == "__main__":
-    print("Tracker live with email alerts!")
+    print("Tracker live!")
     app.run(host="0.0.0.0", port=5000)
